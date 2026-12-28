@@ -33,7 +33,7 @@ def metrics(net):
         "CAGR": equity.iloc[-1] ** (1 / years) - 1,
         "변동성": sd * np.sqrt(per_year),
         "Sharpe": daily_sr * np.sqrt(per_year),
-        # iid 정규 가정의 근사 표준오차. 두 전략 차이가 이보다 작으면 구분이 안 된다고 본다.
+        # iid 정규 가정의 근사 표준오차. 전략 하나의 불확실성이지, 두 전략 차이의 오차가 아니다.
         "Sharpe_SE": np.sqrt((1 + daily_sr**2 / 2) / len(net) * per_year),
         "MDD": (equity / peak - 1).min(),
     }
