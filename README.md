@@ -23,6 +23,7 @@ python main.py BTC/KRW --start 2015-01-01 --tax 0 --fee 0.0005
 | `strategies.py` | 전략 모음. 함수를 만들고 `STRATEGIES`에 한 줄 추가하면 비교에 포함 |
 | `backtest.py` | 체결·비용 계산, 성과지표 |
 | `exp_ma_sweep.py` | 이동평균 20개 조합으로 과적합을 확인하는 실험 |
+| `export_dashboard.py` | 대시보드에 쓰는 데이터 생성 |
 | `test_backtest.py` | 미래참조, 비용, 지표 검사 |
 
 ## 백테스트 규칙
