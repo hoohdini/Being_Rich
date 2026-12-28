@@ -1,4 +1,4 @@
-"""대시보드용 JSON 4개를 data/에 만든다.  예: python export_dashboard.py"""
+"""대시보드용 JSON 5개를 data/에 만든다.  예: python export_dashboard.py"""
 import json
 from pathlib import Path
 
@@ -8,7 +8,7 @@ import pandas as pd
 from backtest import metrics, run
 from exp_ma_sweep import SPLIT, best_edge, sharpes, shuffled
 from main import load
-from strategies import STRATEGIES
+from strategies import STRATEGIES, ma_cross, time_series_momentum
 
 SYMBOLS = {"069500": ("KODEX 200", 0.0), "005930": ("삼성전자", 0.002)}
 LABEL = {"매수후보유": "그냥 보유", "이동평균교차": "이동평균", "시계열모멘텀": "모멘텀"}
@@ -23,6 +23,14 @@ def sharpe_diff_ci(nets, rng, draws=4000, block=20):
     sample = x[idx]
     sr = sample.mean(1) / sample.std(1) * per_year**0.5
     return np.percentile(sr - sr[:, [0]], [2.5, 97.5], axis=0)
+
+
+def signals(df, first="2019-07-01", last="2021-06-30"):
+    """두 전략이 언제 사고파는지 설명하는 그림용. hold_*는 그날 시가부터 들고 있는지."""
+    close = df["Close"]
+    d = pd.DataFrame({"open": df["Open"], "close": close, "ma20": close.rolling(20).mean(), "ma60": close.rolling(60).mean(),
+                      "ago": close.shift(252), "hold_ma": ma_cross(df).shift(1), "hold_mom": time_series_momentum(df).shift(1)})
+    return [{"date": t.strftime("%Y-%m-%d"), **row} for t, row in d[first:last].round(0).astype(int).to_dict("index").items()]
 
 
 def write(name, rows, inputs):
@@ -64,7 +72,8 @@ if __name__ == "__main__":
                       "corr": round(ma["개발"].rank().corr(ma["검증"].rank()), 4),
                       "p": round((1 + (null >= best_edge(t)).sum()) / (1 + len(null)), 4), "last": str(df.index[-1].date())})
     source = "네이버 금융 일봉(FinanceDataReader), 2010-01-04부터"
-    for name, rows in (("curve", curve), ("board", board), ("sweep", sweep), ("stats", stats)):
+    for name, rows in (("curve", curve), ("board", board), ("sweep", sweep), ("stats", stats),
+                       ("signals", signals(load("069500", "2010-01-01")))):
         write(name, rows, source)
         print(name, len(rows))
     print(pd.DataFrame(board).to_string(), "\n", pd.DataFrame(stats).to_string())
