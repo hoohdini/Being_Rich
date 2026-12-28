@@ -1,0 +1,7 @@
+.env
+*.key
+kis_devlp.yaml
+data/
+.venv/
+__pycache__/
+.pytest_cache/
