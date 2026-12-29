@@ -31,6 +31,8 @@ python main.py BTC/KRW --start 2015-01-01 --tax 0 --fee 0.0005
 | `exp_influence.py` | 각 정보가 주가와 함께 움직인 정도와, 그 뒤 수익률을 알려준 정도를 비교 |
 | `qlearn.py` | 2단계 Q-learning(점수표) 구현 |
 | `exp_qlearn.py` | 점수표를 1단계, 그냥 보유와 비교하는 실험 |
+| `universe_2011.csv`, `panel.py` | 2011년 코스피 200 종목(상장폐지 포함) 자료와 여러 종목 백테스트 |
+| `exp_panel.py` | 200종목에서 신호가 운과 구분되는지, 비용을 내고도 남는지 보는 실험 |
 | `test_*.py` | 미래참조, 비용, 지표, 학습 기울기 검사 |
 
 ## 백테스트 규칙

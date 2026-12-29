@@ -20,15 +20,16 @@ def plans(k, ret, can, cut):
     """전략별 비중. 점수표는 매번 그 전까지의 자료로만 만든다."""
     on = k >= 0
     relative = panel.excess(k, ret)
-    absolute, better = [], []
+    absolute, better, eager = [], [], []
     for a, b in zip(cut, cut[1:]):
-        for out, r in ((absolute, ret), (better, relative)):
-            q = panel.shared_table(k[: a - 2], r[: a - 2], can[: a - 2], COST, TAX)
+        # eager는 첫 결과를 본 뒤에 더했다: 비용을 모르는 채 배워서, 신호를 있는 그대로 따라간다
+        for out, r, cost, tax in ((absolute, ret, COST, TAX), (better, relative, COST, TAX), (eager, relative, 0, 0)):
+            q = panel.shared_table(k[: a - 2], r[: a - 2], can[: a - 2], cost, tax)
             out.append(panel.follow(q, k[:b], can[:b])[a:b])
-    on, absolute, better = on[cut[0] :], np.vstack(absolute), np.vstack(better)
+    on = on[cut[0] :]
     each = on / on.sum(1, keepdims=True)
-    picked = better.sum(1, keepdims=True)
-    return {"모두 똑같이": each, "살지 말지": absolute * each, "더 나은 종목만": np.where(picked > 0, better / np.maximum(picked, 1), each)}
+    share = lambda h: np.where(h.sum(1, keepdims=True) > 0, h / np.maximum(h.sum(1, keepdims=True), 1), each)
+    return {"모두 똑같이": each, "살지 말지": np.vstack(absolute) * each, "더 나은 종목만": share(np.vstack(better)), "비용을 잊고 신호대로": share(np.vstack(eager))}
 
 
 if __name__ == "__main__":
@@ -40,23 +41,28 @@ if __name__ == "__main__":
         s["clear"] = (s["mean"].abs() > 1.96 * s["sem"]).astype(int)
         s["strict"] = (s["mean"].abs() > 2.95 * s["sem"]).astype(int)  # 16번 재봤다는 것까지 감안한 기준(본페로니)
         s["worth"] = (s["naive"] / s["sem"]) ** 2 * s["count"] / s["days"]  # 하루에 실제로 몇 종목치 정보인가
+        for half, rows in (("early", days < "2016"), ("late", days >= "2016")):
+            part = panel.by_situation(k[rows], r[rows])
+            s[half], s[half + "_sem"] = part["mean"], part["sem"]
         stats.append(s)
     stats = pd.concat(stats)
     shown = stats.copy()
-    shown[["mean", "sem", "naive"]] *= 100
+    shown[["mean", "sem", "naive", "early", "early_sem", "late", "late_sem"]] *= 100
     print(shown.round(3).to_string(), "\n", stats.groupby("kind", sort=False)[["clear", "strict"]].sum())
 
     cut = days.searchsorted(pd.to_datetime(FOLDS))
     index, r = days[cut[0] :], ret[cut[0] :]
     nets, rows = {}, []
-    for name, weight in plans(k, ret, can, cut).items():
+    plan = plans(k, ret, can, cut)
+    for name, weight in plan.items():
         net = pd.Series(panel.portfolio(weight, r, COST, TAX), index=index)
         free = pd.Series(panel.portfolio(weight, r, 0, 0), index=index)
         nets[name] = net
         lo, hi = diff_ci(net, nets["모두 똑같이"])
+        flo, fhi = diff_ci(free, pd.Series(panel.portfolio(plan["모두 똑같이"], r, 0, 0), index=index))
         m, h = metrics(net), metrics(nets["모두 똑같이"])
         rows.append({"name": name, "sharpe": m["Sharpe"], "edge": m["Sharpe"] - h["Sharpe"], "lo": lo, "hi": hi, "cagr": m["CAGR"], "vol": m["변동성"], "mdd": m["MDD"],
-                     "free_sharpe": metrics(free)["Sharpe"], "free_cagr": metrics(free)["CAGR"], "stocks": float((weight > 0).sum(1).mean()),
+                     "free_sharpe": metrics(free)["Sharpe"], "free_cagr": metrics(free)["CAGR"], "free_lo": flo, "free_hi": fhi, "stocks": float((weight > 0).sum(1).mean()),
                      "turnover": float(np.abs(np.diff(weight, axis=0)).sum(1).mean() * 250 / 2)})
     rows = pd.DataFrame(rows)
     print(rows.round(3).to_string())
