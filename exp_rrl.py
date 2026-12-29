@@ -91,9 +91,9 @@ def real():
     return pd.DataFrame(summary), pd.DataFrame(weights)
 
 
-def save(name, d, note):
+def save(name, d, note, files=("exp_rrl.py", "rrl.py")):
     here = Path(__file__).parent
-    meta = [{"label": f, "value": (here / f).read_text(encoding="utf-8"), "type": "code", "lang": "python"} for f in ("exp_rrl.py", "rrl.py")]
+    meta = [{"label": f, "value": (here / f).read_text(encoding="utf-8"), "type": "code", "lang": "python"} for f in files]
     rows = json.loads(d.round(4).to_json(orient="records", force_ascii=False))
     (here / "data" / f"rrl_{name}.json").write_text(json.dumps({"rows": rows, "meta": [*meta, {"label": "입력", "value": note}]}, ensure_ascii=False), encoding="utf-8")
 

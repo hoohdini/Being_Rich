@@ -18,6 +18,9 @@ def load(symbol, start):
     import FinanceDataReader as fdr
 
     df = clean(fdr.DataReader(symbol, start))
+    now = pd.Timestamp.now("Asia/Seoul")
+    if now.hour < 16:  # 장중이나 마감 직후에는 오늘 값이 확정되지 않았다
+        df = df[df.index < now.tz_localize(None).normalize()]
     path.parent.mkdir(exist_ok=True)
     df.to_csv(path)
     return df
