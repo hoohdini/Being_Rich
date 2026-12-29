@@ -75,8 +75,10 @@ def real():
                 plans[size, how] = np.concatenate([p[0][:, 0] for p in parts])
                 if how == "전액":
                     q, k = parts[-1][1][0], s[size].to_numpy()[: cut[-2]]
-                    cells += [{"symbol": symbol, "table": size, "situation": i, "holding": h, "days": int((k == i).sum()),
-                               "gap": float((q[i, h, 1] - q[i, h, 0]) * 100)} for i in range(len(q)) for h in (0, 1)]
+                    past = pd.Series(ret[: len(k), 0] * 100).groupby(k).agg(["count", "mean", "sem"])  # 상황별 다음 하루 수익률(%)
+                    cells += [{"symbol": symbol, "table": size, "situation": i, "days": int(past.loc[i, "count"]), "mean": past.loc[i, "mean"],
+                               "sem": past.loc[i, "sem"], "clear": int(abs(past.loc[i, "mean"]) > 1.96 * past.loc[i, "sem"]),
+                               "buy": float((q[i, 0, 1] - q[i, 0, 0]) * 100), "keep": float((q[i, 1, 1] - q[i, 1, 0]) * 100)} for i in range(len(q))]
         for (name, how), v in plans.items():
             net = run(after, pd.Series(v, index=after.index), tax=tax)
             lo, hi = diff_ci(net, hold)
