@@ -11,12 +11,12 @@ def run(df, position, fee=0.00015, tax=0.002, slippage=0.0005):
     """비용 차감 후 일별 수익률. position은 목표 비중(0=현금, 1=전액 매수).
 
     fee, slippage는 매수·매도 양쪽, tax는 매도에만 붙는다.
-    ponytail: 비중이 0과 1 사이면 가격 변동으로 틀어진 비중을 맞추는 비용은 빠진다.
-              연속 비중을 쓰는 RL 단계에서 보유 수량 기준으로 바꿀 것.
+    비중이 0과 1 사이면 가격이 움직인 만큼 비중이 틀어지므로, 목표로 되돌리는 매매에도 비용이 붙는다.
     """
     held = position.shift(1).fillna(0.0)
     ret = df["Open"].shift(-1) / df["Open"] - 1  # 오늘 시가 -> 내일 시가
-    trade = held.diff().fillna(held)
+    drifted = held * (1 + ret) / (1 + held * ret)  # 하루 지난 뒤의 실제 비중
+    trade = held - drifted.shift(1).fillna(0.0)
     cost = trade.abs() * (fee + slippage) + (-trade).clip(lower=0) * tax
     return (held * ret - cost).iloc[:-1]  # 마지막 날은 다음 시가가 없다
 

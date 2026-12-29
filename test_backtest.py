@@ -53,3 +53,10 @@ def test_거래정지일_시가_0과_비교표():
     df.iloc[10, 0] = 0
     table = compare(clean(df), STRATEGIES, "2019-01-01", fee=0.00015, tax=0.002, slippage=0.0005)
     assert table.shape[0] == 2 * len(STRATEGIES) and np.isfinite(table.astype(float)).all().all()
+
+
+def test_비중이_틀어진_만큼도_매매비용이_붙는다():
+    df = pd.DataFrame({"Open": [100, 100, 200, 200.0], "Close": [1, 1, 1, 1.0]}, index=pd.bdate_range("2024-01-01", periods=4))
+    net = run(df, pd.Series(0.5, index=df.index), fee=0.01, tax=0.0, slippage=0.0)
+    # 절반 보유 중 주가가 두 배 -> 비중 2/3 -> 절반으로 되돌리려고 1/6을 판다
+    assert net.tolist() == pytest.approx([0.0, 0.5 - 0.005, -0.01 / 6])
