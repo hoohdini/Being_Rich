@@ -70,7 +70,7 @@ def diff_ci(a, b, draws=4000, block=20):
 
 
 def real():
-    summary, weights, curve = [], [], []
+    summary, weights = [], []
     for code, symbol, tax in (("069500", "KODEX 200", 0.0), ("005930", "삼성전자", 0.002)):
         df = load(code, "2010-01-01")
         learned, theta, path = rrl.train([df] * SEEDS, SPLIT, tax=tax)
@@ -87,10 +87,8 @@ def real():
                         "avg_position": mean[mean.index >= SPLIT].mean(), "turnover": mean[mean.index >= SPLIT].diff().abs().sum() / 6})
         weights += [{"symbol": symbol, "input": k, "weight": v, "sd": s} for k, v, s in
                     zip([*map(str, rrl.HORIZONS), "어제 비중", "절편"], theta.mean(0), theta.std(0))]
-        week = pd.DataFrame({"position": mean, "rrl": (1 + net[after]).cumprod(), "hold": (1 + hold[after]).cumprod()})[SPLIT:].resample("W-FRI").last().dropna()
-        curve += [{"date": d.strftime("%Y-%m-%d"), "symbol": symbol, **r} for d, r in week.to_dict("index").items()]
         print(symbol, "학습 목표", path[-1].round(2))
-    return pd.DataFrame(summary), pd.DataFrame(weights), pd.DataFrame(curve)
+    return pd.DataFrame(summary), pd.DataFrame(weights)
 
 
 def save(name, d, note):
@@ -109,7 +107,6 @@ if __name__ == "__main__":
         report(d)
         save("fake", d, "직접 만든 가짜 주가, 시장 번호 100~139")
     elif mode == "real":
-        names = ("real", "weights", "position")
-        for name, d in zip(names, real()):
+        for name, d in zip(("real", "weights"), real()):
             save(name, d, "네이버 금융 일봉(FinanceDataReader)")
-            print(d.round(3).to_string() if name != "position" else len(d))
+            print(d.round(3).to_string())
